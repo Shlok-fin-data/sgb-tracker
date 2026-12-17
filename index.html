@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SGB Tracker – listed Sovereign Gold Bonds vs gold</title>
+<meta name="claude:search" content="Tracker for exchange-listed Sovereign Gold Bonds (SGBs) in India. Shows each bond's last traded price against the MCX gold rate per gram, with discount, volume, remaining interest and time to maturity. Filter by maturity year and sort by liquidity. Experimental AI product, not investment advice.">
+<style>
+:root{--bg:#faf9f6;--card:#fff;--tx:#1f1e1b;--mu:#6b6a63;--bd:#e3e1da;--ac:#b8860b;--gr:#1a7f4b;--rd:#b42318;--hd:#f1efe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17160f;--card:#201f17;--tx:#efede4;--mu:#a09e92;--bd:#38362b;--ac:#e0b34a;--gr:#4cc38a;--rd:#f97066;--hd:#2a2920;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17160f;--card:#201f17;--tx:#efede4;--mu:#a09e92;--bd:#38362b;--ac:#e0b34a;--gr:#4cc38a;--rd:#f97066;--hd:#2a2920;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}
+.sub{color:var(--mu);margin:0 0 12px}
+.warn{background:var(--hd);border:1px solid var(--ac);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:4px}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px 8px}
+input[type=number]{width:110px}
+.chk{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--tx)}
+.meta{font-size:13px;color:var(--mu);margin:6px 0 10px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:820px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--hd);font-size:12px;color:var(--mu);cursor:pointer;position:sticky;top:0;user-select:none}
+th.on{color:var(--ac)}
+.gr{color:var(--gr)}.rd{color:var(--rd)}
+.thin{color:var(--mu);font-size:11px}
+.note{font-size:12px;color:var(--mu);margin-top:14px}
+.note p{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>SGB Tracker</h1>
+<p class="sub" id="sub">Exchange-listed Sovereign Gold Bonds, priced against gold. NSE end-of-day data for 16 Dec 2026.</p>
+<div class="warn"><strong>Experimental AI product.</strong> This is not investment advice. Prices shown are last traded prices and may not be available to trade at, especially in thinly traded series. Please consult your personal advisor before investing.</div>
+
+<div class="bar">
+<label>Gold rate (₹ per gram)<input id="gold" type="number" value="12536" step="1"></label>
+<label>Maturity year<select id="yr"><option value="">All</option></select></label>
+<label class="chk"><input id="below" type="checkbox" checked> Only bonds below gold rate</label>
+<label>Min volume (units)<input id="minv" type="number" value="0" step="10"></label>
+</div>
+<div class="meta" id="meta"></div>
+<div class="wrap"><table id="t"><thead></thead><tbody></tbody></table></div>
+
+<div class="note">
+<p id="gnote"><strong>Gold rate:</strong> the default of ₹12,536 per gram is the MCX spot rate for 14 Dec 2026, the latest confirmed figure, and is not the 16 Dec rate. Type in the current MCX spot rate for an accurate discount.</p>
+<p><strong>Interest:</strong> 2.5% a year on the issue price, paid half-yearly. Remaining interest is approximated as 2.5% × issue price × years left, before tax. Issue prices are the published (offline) prices; online buyers paid ₹50 less.</p>
+<p><strong>Yield if gold stays flat:</strong> an illustration that assumes gold at the rate above on the maturity date. Redemption is actually at the 3-day average IBJA price, so this is not a forecast.</p>
+<p><strong>Maturity:</strong> 8 years from issue date. Note that SGBDEC26 is the 2018-19 Series IV and matures on 1 Jan 2027, despite its symbol.</p>
+</div>
+</main>
+<script>
+var ASOF=new Date("2026-12-16T00:00:00");
+// [symbol, issue date, issue price, last price, volume, last traded]
+var D=[
+["SGBDEC26","2019-01-01",3119,12450.33,10],["SGBJAN27","2019-01-22",3214,12400,19],["SGBFEB27","2019-02-12",3326,12410,17],
+["SGBJUN27","2019-06-11",3196,12385,30],["SGBJUL27","2019-07-16",3443,12402,6],["SGBAUG27","2019-08-14",3499,12406.74,100],
+["SGBSEP27","2019-09-17",3890,12410,16],["SGBOCT27","2019-10-15",3788,12361,6],["SGBOCT27VI","2019-10-30",3835,12399.9,22],
+["SGBDC27VII","2019-12-10",3795,12455,17],["SGBJ28VIII","2020-01-21",4016,12425.5,1],["SGBFEB28IX","2020-02-11",4070,12600,9,"14 Dec"],
+["SGBMAR28X","2020-03-11",4260,12380,10],["SGBAPR28I","2020-04-28",4639,12451.5,85],["SGBMAY28","2020-05-19",4590,12406.49,152],
+["SGBJUN28","2020-06-16",4677,12401.6,161],["SGBJUL28IV","2020-07-14",4852,12450.25,309],["SGBAUG28V","2020-08-11",5334,12448.86,768],
+["SGBSEP28VI","2020-09-08",5117,12418.15,31],["SGBOC28VII","2020-10-20",5051,12438,65],["SGBN28VIII","2020-11-18",5177,12471,39],
+["SGBJAN29IX","2021-01-05",5000,12462,148],["SGBJAN29X","2021-01-19",5104,12442,97],["SGBFEB29XI","2021-02-09",4912,12479.88,38],
+["SGBMR29XII","2021-03-09",4662,12435.74,178],["SGBMAY29I","2021-05-25",4777,12523.5,853],["SGBJUN29II","2021-06-01",4842,12500,201],
+["SGBJU29III","2021-06-08",4889,12465.67,71],["SGBJUL29IV","2021-07-20",4807,12477.15,392],["SGBAUG29V","2021-08-17",4790,12532.71,42],
+["SGBSEP29VI","2021-09-07",4732,12422.17,493],["SGBNV29VII","2021-11-02",4761,12498.81,81],["SGBD29VIII","2021-12-07",4791,12522.96,157],
+["SGBJAN30IX","2022-01-18",4786,12533.08,145],["SGBMAR30X","2022-03-08",5109,12564.28,250],["SGBJUN30","2022-06-28",5091,12582.23,199],
+["SGBAUG30","2022-08-30",5197,12642.85,129],["SGBDE30III","2022-12-27",5409,12848.01,134],["SGBMAR31IV","2023-03-14",5611,12900,88],
+["SGBJUN31I","2023-06-27",5926,12949.95,545],["SGBSEP31II","2023-09-20",5923,12957.59,1109],["SGBDE31III","2023-12-28",6199,13176.38,688],
+["SGBFEB32IV","2024-02-21",6263,13611.02,2077]];
+var cols=[["sym","Series"],["mat","Maturity"],["yrs","Years left"],["ltp","Last price ₹"],["disc","Below gold ₹"],["pct","Below gold %"],["vol","Volume"],["rem","Interest left ₹"],["ytm","Yield, gold flat"]];
+var rows=[];
+var sortK="vol",sortD=-1;
+var $=function(i){return document.getElementById(i)};
+function build(){
+ rows=D.map(function(r){var m=new Date(r[1]+"T00:00:00");m.setFullYear(m.getFullYear()+8);
+  return{sym:r[0],mat:m,iss:r[2],ltp:r[3],vol:r[4],note:r[5]||"",yrs:(m-ASOF)/31557600000}}).filter(function(r){return r.yrs>0});
+ var sel=$("yr"),cur=sel.value,ys=[];
+ rows.forEach(function(r){var y=r.mat.getFullYear();if(ys.indexOf(y)<0)ys.push(y)});
+ sel.innerHTML='<option value="">All</option>';
+ ys.sort().forEach(function(y){var o=document.createElement("option");o.value=y;o.textContent=y;sel.appendChild(o)});
+ sel.value=cur;
+}
+function fmt(n,d){return n.toLocaleString("en-IN",{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+function mfmt(d){return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function render(){
+ var g=parseFloat($("gold").value)||0,yr=$("yr").value,below=$("below").checked,mv=parseFloat($("minv").value)||0;
+ var out=rows.map(function(r){var o=Object.assign({},r);o.disc=g-r.ltp;o.pct=g?o.disc/g*100:0;o.rem=0.025*r.iss*r.yrs;
+  o.ytm=r.yrs>0?(Math.pow((g+o.rem)/r.ltp,1/r.yrs)-1)*100:0;return o})
+ .filter(function(r){return(!yr||r.mat.getFullYear()==yr)&&(!below||r.disc>0)&&r.vol>=mv});
+ out.sort(function(a,b){var x=a[sortK],y=b[sortK];if(sortK=="sym")return sortD*x.localeCompare(y);return sortD*(x-y)});
+ $("t").tHead.innerHTML="<tr>"+cols.map(function(c){return'<th data-k="'+c[0]+'" class="'+(c[0]==sortK?"on":"")+'">'+c[1]+(c[0]==sortK?(sortD<0?" ↓":" ↑"):"")+"</th>"}).join("")+"</tr>";
+ $("t").tBodies[0].innerHTML=out.map(function(r){var c=r.disc>0?"gr":"rd";
+  return"<tr><td>"+r.sym+(r.note?' <span class="thin">(last traded '+r.note+")</span>":"")+"</td><td>"+mfmt(r.mat)+"</td><td>"+r.yrs.toFixed(1)+"</td><td>"+fmt(r.ltp,2)+"</td><td class='"+c+"'>"+fmt(r.disc,0)+"</td><td class='"+c+"'>"+r.pct.toFixed(2)+"%</td><td>"+fmt(r.vol)+(r.vol<50?' <span class="thin">thin</span>':"")+"</td><td>"+fmt(r.rem,0)+"</td><td>"+r.ytm.toFixed(2)+"%</td></tr>"}).join("")||'<tr><td colspan="9" style="text-align:center;padding:20px">No bonds match these filters.</td></tr>';
+ $("meta").textContent=out.length+" of "+rows.length+" listed series shown. Positive values mean the bond trades below gold. Negative values mean it trades above gold.";
+}
+$("t").tHead.addEventListener("click",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-k");if(!k)return;if(k==sortK)sortD*=-1;else{sortK=k;sortD=(k=="sym"||k=="mat"||k=="yrs")?1:-1}render()});
+["gold","yr","below","minv"].forEach(function(i){$(i).addEventListener("input",render)});
+build();render();
+fetch("data.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+ D=j.rows;ASOF=new Date(j.asof+"T00:00:00");
+ if(j.gold)$("gold").value=j.gold;
+ $("sub").textContent="Exchange-listed Sovereign Gold Bonds, priced against gold. NSE end-of-day data for "+mfmt(ASOF)+".";
+ if(j.gold_note)$("gnote").innerHTML="<strong>Gold rate:</strong> "+j.gold_note;
+ build();render();}).catch(function(){});
+</script>
+</body>
+</html>
